@@ -59,6 +59,7 @@ export const api = {
   removeLifeTeamPick: (userId: string, slotId: string, professionalId: string) => backend.removeLifeTeamPick(userId, slotId, professionalId),
   askLifeTeam: (userId: string, slotId: string) => backend.askLifeTeam(userId, slotId),
   replyLifeTeamAsk: (userId: string, askId: string, professionalId: string) => backend.replyLifeTeamAsk(userId, askId, professionalId),
+  updateSocialLinks: (userId: string, professionalId: string, input: import('@/lib/socialLinks').SocialLinks) => backend.updateSocialLinks(userId, professionalId, input),
   addJobMedia: (userId: string, input: Omit<import('@/types').JobMedia, 'id' | 'uploaded_by' | 'consent_status' | 'created_at'>) => backend.addJobMedia(userId, input),
   consentJobMedia: (userId: string, mediaId: string, approve: boolean) => backend.consentJobMedia(userId, mediaId, approve),
   adminRemoveJobMedia: (userId: string, mediaId: string) => backend.adminRemoveJobMedia(userId, mediaId),

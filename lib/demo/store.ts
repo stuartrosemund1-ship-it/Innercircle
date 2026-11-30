@@ -7,12 +7,13 @@ import {
 import { applicationIssues, assertPriceOrder, isApprovedProfessional } from '@/lib/application';
 import { allowsNotification, budgetFits, deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
+import { normalizeSocialLinks } from '@/lib/socialLinks';
 import { createId, hashToken, nowIso } from '@/lib/id';
 
-const STORAGE_KEY = 'lifecircle.demo.v6';
+const STORAGE_KEY = 'lifecircle.demo.v7';
 
 export interface DemoState {
-  version: 6;
+  version: 7;
   environment: 'development-demo';
   currentUserId: string | null;
   sessionPasswordByEmail: Record<string, string>;
@@ -41,7 +42,7 @@ export interface DemoState {
 
 function emptyState(): DemoState {
   return {
-    version: 6, environment: 'development-demo', currentUserId: null,
+    version: 7, environment: 'development-demo', currentUserId: null,
     sessionPasswordByEmail: {}, profiles: [], connections: [], professionals: [],
     references: [], recommendations: [], personalTrusts: [], introductions: [], conversations: [],
     conversationMembers: [], messages: [],     invitations: [], notifications: [], reports: [], serviceRequests: [], reviews: [],
@@ -64,7 +65,7 @@ export async function loadDemoState(): Promise<DemoState> {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState;
-      if (parsed.version === 6) {
+      if (parsed.version === 7) {
         parsed.references = parsed.references ?? [];
         parsed.reports = parsed.reports ?? [];
         parsed.serviceRequests = parsed.serviceRequests ?? [];
@@ -123,7 +124,7 @@ function teamProfessional(name: string, role: string, category: Professional['ca
     service_area: 'Bristol', photo_id_path: null, insurance_doc_path: null, qualification_doc_path: null, conduct_accepted_at: now,
     application_status: 'approved', application_rejection_reason: null, application_submitted_at: now, application_reviewed_at: now,
     price_min: min, price_max: max, currency: 'GBP', pricing_unit: unit, pricing_notes: null,
-    qualifications: [role], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: role,
+    qualifications: [role], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: role, social_links: {},
     verification_status: verified ? 'verified' : 'unverified', is_verified: verified, verified_at: verified ? now : null, created_at: now,
   };
 }
@@ -430,7 +431,7 @@ export const demoApi = {
       conduct_accepted_at: input.conduct_accepted ? now : null,
       application_status: 'draft', application_rejection_reason: null,
       application_submitted_at: null, application_reviewed_at: null,
-      qualifications: [], portfolio: [], typical_response_time: null, life_role: null,
+      qualifications: [], portfolio: [], typical_response_time: null, life_role: null, social_links: normalizeSocialLinks(input.social_links ?? {}),
       price_min: input.price_min, price_max: input.price_max, currency: input.currency,
       pricing_unit: input.pricing_unit, pricing_notes: input.pricing_notes?.trim() || null,
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: now,
@@ -757,6 +758,14 @@ export const demoApi = {
     state.jobMedia = state.jobMedia.filter((item) => item.id !== mediaId);
     await save(state);
   },
+  async updateSocialLinks(userId: string, professionalId: string, input: Parameters<typeof normalizeSocialLinks>[0]) {
+    const state = await loadDemoState();
+    const professional = state.professionals.find((item) => item.id === professionalId);
+    if (!professional || (professional.created_by !== userId && professional.owner_user_id !== userId)) throw new Error('Only the professional can edit these links.');
+    professional.social_links = normalizeSocialLinks(input);
+    await save(state);
+    return professional;
+  },
   async ensureLifeTeam(userId: string) {
     const state = await loadDemoState();
     const mine = state.lifeTeamSlots.filter((slot) => slot.owner_id === userId);
@@ -879,6 +888,7 @@ export const demoApi = {
         { title: 'Return to training', caption: 'A gentle restart after a desk-job back flare.' },
       ],
       typical_response_time: 'Usually replies within a day', life_role: 'Personal trainer',
+      social_links: { instagram: 'https://www.instagram.com/alexrivera.training', youtube: 'https://www.youtube.com/@alexrivera' },
       verification_status: 'verified', is_verified: true, verified_at: reviewedAt, created_at: reviewedAt,
     };
     const morgan: Professional = {
@@ -890,7 +900,7 @@ export const demoApi = {
       qualification_doc_path: 'professionals/sample/qualification/morgan-ellis.pdf', conduct_accepted_at: reviewedAt,
       application_status: 'pending', application_rejection_reason: null, application_submitted_at: reviewedAt, application_reviewed_at: null,
       price_min: 80, price_max: 120, currency: 'GBP', pricing_unit: 'per_hour', pricing_notes: 'Call-out is included in the first hour.',
-      qualifications: ['NICEIC'], portfolio: [{ title: 'Kitchen rewire', caption: 'A full domestic rewire, finished in five days.' }], typical_response_time: 'Usually replies within two days', life_role: 'Electrician',
+      qualifications: ['NICEIC'], portfolio: [{ title: 'Kitchen rewire', caption: 'A full domestic rewire, finished in five days.' }], typical_response_time: 'Usually replies within two days', life_role: 'Electrician', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
     const priya: Professional = {
@@ -902,7 +912,7 @@ export const demoApi = {
       qualification_doc_path: 'professionals/sample/qualification/priya-nair.pdf', conduct_accepted_at: reviewedAt,
       application_status: 'pending', application_rejection_reason: null, application_submitted_at: reviewedAt, application_reviewed_at: null,
       price_min: 55, price_max: 90, currency: 'GBP', pricing_unit: 'per_session', pricing_notes: 'A first meeting is charged at the lower rate.',
-      qualifications: ['ICAEW'], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: 'Accountant',
+      qualifications: ['ICAEW'], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: 'Accountant', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
     const sam: Professional = {
@@ -914,7 +924,7 @@ export const demoApi = {
       qualification_doc_path: null, conduct_accepted_at: reviewedAt,
       application_status: 'rejected',       application_rejection_reason: 'The insurance document did not match the name on the application.', application_submitted_at: reviewedAt, application_reviewed_at: reviewedAt,
       price_min: 30, price_max: 45, currency: 'GBP', pricing_unit: 'per_hour', pricing_notes: null,
-      qualifications: [], portfolio: [], typical_response_time: null, life_role: 'Builder',
+      qualifications: [], portfolio: [], typical_response_time: null, life_role: 'Builder', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
     state.professionals.push(alex, morgan, priya, sam);
@@ -953,9 +963,11 @@ export const demoApi = {
     pushNotification(state, { recipient_id: currentUserId, type: 'reference_request', title: 'Reference still open', body: 'James Okonkwo has not yet confirmed the reference for Morgan Ellis.', reference_id: null });
     const helen = teamProfessional('Helen Crowe', 'Accountant', 'Accountants and Financial Advisers', 120, 180, 'per_session', true, sarah.id);
     const tom = teamProfessional('Tom Adeyemi', 'Plumber', 'Electricians and Plumbers', 60, 95, 'per_hour', true, sarah.id);
+    tom.social_links = { facebook: 'https://www.facebook.com/tomadeyemiplumbing', website: 'https://www.tomadeyemi.co.uk' };
     const anita = teamProfessional('Dr Anita Shah', 'Dentist', 'Health and Wellbeing', 80, 150, 'per_session', true, james.id);
     const maya = teamProfessional('Maya Cole', 'Cleaner', 'Cleaners and Gardeners', 18, 25, 'per_hour', false, sarah.id);
     const owen = teamProfessional('Owen Clarke', 'Solicitor', 'Lawyers', 200, 350, 'per_hour', true, james.id);
+    owen.social_links = { linkedin: 'https://www.linkedin.com/in/owenclarke', website: 'https://www.owenclarke.law' };
     const ibrahim = teamProfessional('Ibrahim Khan', 'Electrician', 'Electricians and Plumbers', 70, 110, 'per_hour', true, sarah.id);
     state.professionals.push(helen, tom, anita, maya, owen, ibrahim);
     const older = new Date(Date.now() - 10 * 86400000).toISOString();

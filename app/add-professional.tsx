@@ -10,7 +10,8 @@ import { api } from '@/lib/api';
 import { isDemoMode } from '@/lib/config';
 import { CODE_OF_CONDUCT, applicationIssues, storagePath } from '@/lib/application';
 import { PRICE_CURRENCIES, PRICING_UNIT_OPTIONS } from '@/lib/pricing';
-import { PROFESSIONAL_CATEGORIES, type PriceCurrency, type PricingUnit, type ProfessionalApplicationInput, type ProfessionalCategory, type Profile } from '@/types';
+import { SOCIAL_PLATFORMS, socialLabel } from '@/lib/socialLinks';
+import { PROFESSIONAL_CATEGORIES, type PriceCurrency, type PricingUnit, type ProfessionalApplicationInput, type ProfessionalCategory, type Profile, type SocialPlatform } from '@/types';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 
 const STEPS = ['Practice', 'Credentials', 'Price', 'References', 'Conduct'];
@@ -46,6 +47,7 @@ export default function AddProfessionalScreen() {
   const [pricingNotes, setPricingNotes] = useState('');
   const [referees, setReferees] = useState<string[]>([]);
   const [conduct, setConduct] = useState(false);
+  const [social, setSocial] = useState<Record<SocialPlatform, string>>({ instagram: '', facebook: '', tiktok: '', linkedin: '', youtube: '', x: '', website: '' });
 
   useEffect(() => {
     if (!user) return;
@@ -74,6 +76,7 @@ export default function AddProfessionalScreen() {
       qualification_doc_path: qualificationPath, conduct_accepted: conduct,
       price_min: numberOrNull(priceMin), price_max: numberOrNull(priceMax), currency,
       pricing_unit: pricingUnit, pricing_notes: pricingNotes.trim() || null, referee_ids: referees, submit,
+      social_links: social,
     };
   }
 
@@ -222,6 +225,10 @@ export default function AddProfessionalScreen() {
       {step === 4 ? (
         <>
           {CODE_OF_CONDUCT.map((line) => <Text key={line} style={styles.conduct}>• {line}</Text>)}
+          <Text style={styles.label}>Social links, optional</Text>
+          {SOCIAL_PLATFORMS.map((platform) => (
+            <TextField key={platform} label={socialLabel(platform)} value={social[platform]} onChangeText={(value) => setSocial((current) => ({ ...current, [platform]: value }))} autoCapitalize="none" autoCorrect={false} placeholder={platform === 'website' ? 'https://' : '@name'} />
+          ))}
           <Pressable onPress={() => setConduct((value) => !value)} style={[styles.person, conduct && styles.personActive]}>
             <Text style={styles.personName}>{conduct ? 'Agreed' : 'I agree to this code of conduct'}</Text>
           </Pressable>

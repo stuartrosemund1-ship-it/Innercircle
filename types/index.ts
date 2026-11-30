@@ -14,6 +14,8 @@ export type ApplicationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 export type PricingUnit = 'per_hour' | 'per_session' | 'per_project' | 'fixed';
 export type ReferenceStatus = 'requested' | 'confirmed' | 'declined';
 export type PriceCurrency = 'GBP' | 'USD' | 'EUR';
+export type SocialPlatform = 'instagram' | 'facebook' | 'tiktok' | 'linkedin' | 'youtube' | 'x' | 'website';
+export type SocialLinks = Partial<Record<SocialPlatform, string>>;
 export type ProfessionalCategory =
   | 'Personal Training and Fitness' | 'Health and Wellbeing'
   | 'Accountants and Financial Advisers' | 'Lawyers' | 'Electricians and Plumbers'
@@ -72,7 +74,7 @@ export interface Professional {
   price_min: number | null; price_max: number | null; currency: PriceCurrency;
   pricing_unit: PricingUnit | null; pricing_notes: string | null;
   qualifications: string[]; portfolio: PortfolioItem[]; typical_response_time: string | null;
-  life_role: string | null;
+  life_role: string | null; social_links: SocialLinks;
   verification_status: 'unverified' | 'pending' | 'verified';
   is_verified: boolean; verified_at: string | null; created_at: string;
 }
@@ -88,8 +90,9 @@ export interface ProfessionalApplicationInput {
   service_area: string | null; photo_id_path: string | null; insurance_doc_path: string | null;
   qualification_doc_path: string | null; conduct_accepted: boolean;
   price_min: number | null; price_max: number | null; currency: PriceCurrency;
-  pricing_unit: PricingUnit | null; pricing_notes: string | null;
+  pricing_unit: PricingUnit | null;   pricing_notes: string | null;
   referee_ids: string[]; submit: boolean;
+  social_links?: SocialLinks;
 }
 export interface ProfessionalRecommendation {
   id: string; recommender_id: string; professional_id: string; note: string | null;

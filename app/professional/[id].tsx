@@ -12,6 +12,7 @@ import { StarRating } from '@/components/ui/StarRating';
 import { Logo } from '@/components/brand/Logo';
 import { LifeTeamProofCard } from '@/components/circle/LifeTeamProofCard';
 import { JobGallery } from '@/components/professional/JobGallery';
+import { SocialLinkRow } from '@/components/professional/SocialLinkRow';
 import { averageRating } from '@/lib/engagement';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -96,6 +97,8 @@ export default function ProfessionalDetailScreen() {
         {pro.typical_response_time ? <Text style={styles.meta}>{pro.typical_response_time}</Text> : null}
         {pro.pricing_notes ? <Text style={styles.meta}>{pro.pricing_notes}</Text> : null}
         {isApprovedProfessional(pro) ? <TrustBadge label={label} /> : null}
+        <SocialLinkRow links={pro.social_links} />
+        {isApplicant ? <Button title="Edit social links" variant="secondary" onPress={() => router.push({ pathname: '/edit-social', params: { professionalId: pro.id } })} /> : null}
       </View>
       {isApprovedProfessional(pro) ? <LifeTeamProofCard professionalId={pro.id} viewerId={user.id} isOwner={isApplicant} /> : null}
       <JobGallery professionalId={pro.id} viewerId={user.id} isOwner={isApplicant} />

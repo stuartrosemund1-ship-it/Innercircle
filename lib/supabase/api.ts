@@ -10,9 +10,10 @@ import {
 } from '@/types';
 import { budgetFits, deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
+import { normalizeSocialLinks, type SocialLinks } from '@/lib/socialLinks';
 
 const PROFILE_COLUMNS = 'id, email, full_name, avatar_url, bio, city, interests, privacy, notification_preferences, onboarding_completed, is_admin, terms_accepted_at, created_at';
-const PROFESSIONAL_COLUMNS = 'id, owner_user_id, created_by, name, category, bio, location, experience, availability, avatar_url, years_experience, licence_number, licence_issuer, service_area, photo_id_path, insurance_doc_path, qualification_doc_path, conduct_accepted_at, application_status, application_rejection_reason, application_submitted_at, application_reviewed_at, price_min, price_max, currency, pricing_unit, pricing_notes, qualifications, portfolio, typical_response_time, life_role, verification_status, is_verified, verified_at, created_at';
+const PROFESSIONAL_COLUMNS = 'id, owner_user_id, created_by, name, category, bio, location, experience, availability, avatar_url, years_experience, licence_number, licence_issuer, service_area, photo_id_path, insurance_doc_path, qualification_doc_path, conduct_accepted_at, application_status, application_rejection_reason, application_submitted_at, application_reviewed_at, price_min, price_max, currency, pricing_unit, pricing_notes, qualifications, portfolio, typical_response_time, life_role, social_links, verification_status, is_verified, verified_at, created_at';
 const REFERENCE_COLUMNS = 'id, professional_id, applicant_id, referee_id, status, note, created_at, responded_at';
 const REPORT_COLUMNS = 'id, reporter_id, target_type, target_profile_id, target_professional_id, target_media_id, reason, details, status, resolution_note, created_at, resolved_at, resolved_by';
 const CONTACT_COLUMNS = 'professional_id, contact_email, contact_phone, website';
@@ -131,6 +132,7 @@ function mapProfessional(row: Omit<Professional, 'website' | 'contact_email' | '
     portfolio: Array.isArray(row.portfolio) ? row.portfolio : [],
     typical_response_time: row.typical_response_time ?? null,
     life_role: row.life_role ?? null,
+    social_links: (row.social_links ?? {}) as SocialLinks,
     is_verified: Boolean(row.is_verified),
     verified_at: row.verified_at ?? null,
     bio: row.bio ?? null,
@@ -436,6 +438,7 @@ export const supabaseApi = {
       currency: input.currency,
       pricing_unit: input.pricing_unit,
       pricing_notes: input.pricing_notes?.trim() || null,
+      social_links: normalizeSocialLinks(input.social_links ?? {}),
       verification_status: 'unverified',
     }).select(PROFESSIONAL_COLUMNS).single();
     fail(error);
@@ -816,6 +819,12 @@ export const supabaseApi = {
       const name = await profileName(userId);
       try { await notify(ask.data.asker_id, 'life_team_reply', 'A Life Team suggestion', `${name} suggested someone for your ${ask.data.profession}.`, data?.id ?? null); } catch { /* asker notified in app when possible */ }
     }
+    emit();
+  },
+  async updateSocialLinks(userId: string, professionalId: string, input: Parameters<typeof normalizeSocialLinks>[0]) {
+    await assertSelf(userId);
+    const { error } = await db().from('professionals').update({ social_links: normalizeSocialLinks(input) }).eq('id', professionalId);
+    fail(error);
     emit();
   },
   async addJobMedia(userId: string, input: Omit<JobMedia, 'id' | 'uploaded_by' | 'consent_status' | 'created_at'>) {

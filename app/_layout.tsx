@@ -74,6 +74,7 @@ export default function RootLayout() {
           <Stack.Screen name="life-team/browse" options={{ title: 'Browse' }} />
           <Stack.Screen name="job-media/[id]" options={{ title: 'Job' }} />
           <Stack.Screen name="add-job-media" options={{ title: 'Add a job', presentation: 'modal' }} />
+          <Stack.Screen name="edit-social" options={{ title: 'Social links', presentation: 'modal' }} />
           <Stack.Screen name="connect" options={{ title: 'Connect', presentation: 'modal' }} />
         </Stack>
       </AuthGate>

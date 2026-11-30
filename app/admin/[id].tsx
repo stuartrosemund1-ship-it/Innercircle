@@ -10,6 +10,7 @@ import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { applicationStatusLabel, isVerifiedProfessional } from '@/lib/application';
+import { SocialLinkRow } from '@/components/professional/SocialLinkRow';
 import type { Professional, ProfessionalReference, Profile } from '@/types';
 import { colors, spacing, typography } from '@/constants/theme';
 
@@ -55,6 +56,7 @@ export default function AdminApplicationScreen() {
         {isVerifiedProfessional(professional) ? <VerifiedBadge /> : null}
       </View>
       <Text style={styles.status}>{applicationStatusLabel(professional.application_status)}</Text>
+      <SocialLinkRow links={professional.social_links} />
       {professional.application_rejection_reason ? <Text style={styles.body}>Reason: {professional.application_rejection_reason}</Text> : null}
       <Field label="Category" value={professional.category} />
       <Field label="Years of experience" value={professional.years_experience == null ? 'Not recorded' : String(professional.years_experience)} />
