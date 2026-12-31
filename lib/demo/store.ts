@@ -8,6 +8,7 @@ import { applicationIssues, assertPriceOrder, isApprovedProfessional } from '@/l
 import { allowsNotification, budgetFits, deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { normalizeSocialLinks } from '@/lib/socialLinks';
+import { seedBusySample } from '@/lib/demo/busySample';
 import { createId, hashToken, nowIso } from '@/lib/id';
 
 const STORAGE_KEY = 'lifecircle.demo.v7';
@@ -1012,6 +1013,12 @@ export const demoApi = {
       { id: createId('media'), professional_id: owen.id, service_request_id: owenJob.id, review_id: null, uploaded_by: james.id, kind: 'summary', template: 'case_summary', title: 'High-street shop lease', location_area: 'Bristol', job_date: '2026-02-11', summary_text: 'A lease review for a small high-street shop. The client and the other party are not named. Repair terms were rewritten and the break clause was shortened.', media_path: null, before_path: null, duration_seconds: null, consent_status: 'approved', created_at: reviewedAt },
     );
     state.sampleDataLoaded = true;
+    await save(state);
+    return state;
+  },
+  async loadBusySampleNetwork(currentUserId: string) {
+    const state = await loadDemoState();
+    seedBusySample(state, currentUserId);
     await save(state);
     return state;
   },

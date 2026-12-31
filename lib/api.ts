@@ -64,6 +64,7 @@ export const api = {
   consentJobMedia: (userId: string, mediaId: string, approve: boolean) => backend.consentJobMedia(userId, mediaId, approve),
   adminRemoveJobMedia: (userId: string, mediaId: string) => backend.adminRemoveJobMedia(userId, mediaId),
   loadSampleNetwork: (currentUserId: string) => backend.loadSampleNetwork(currentUserId),
+  loadBusySampleNetwork: (currentUserId: string) => backend.loadBusySampleNetwork(currentUserId),
   getState: () => backend.getState(),
   resetDemo: () => backend.resetDemo(),
 };

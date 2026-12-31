@@ -65,6 +65,11 @@ export default function ProfileScreen() {
             await refresh();
             Alert.alert('Sample network loaded', 'Sarah and James are now in your local demo circle. Turn on admin view to review Priya Nair and the open report.');
           }} style={styles.gap} />
+          <Button title="Load full sample network (busy circle)" variant="secondary" onPress={async () => {
+            await api.loadBusySampleNetwork(user.id);
+            await refresh();
+            Alert.alert('Busy circle loaded', '25 people, a full Life Team, and a busy set of recommendations are now on this device.');
+          }} style={styles.gap} />
           <Button title={user.is_admin ? 'Turn off admin view' : 'Turn on admin view'} variant="secondary" onPress={async () => {
             await api.setDemoAdmin(user.id, !user.is_admin);
             await refresh();

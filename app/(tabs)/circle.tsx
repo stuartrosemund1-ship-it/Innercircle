@@ -107,7 +107,7 @@ export default function CircleScreen() {
         <Pressable onPress={() => setView('list')} style={[styles.viewBtn, view === 'list' && styles.viewBtnActive]}><Text style={styles.viewText}>List</Text></Pressable>
       </View>
       {view === 'circle' ? (
-        <CircleGraph me={user} people={data.people} professionals={graphPros} mode={mode === 'people' ? 'people' : 'professionals'} onSelectPerson={(id) => router.push(`/person/${id}`)} onSelectProfessional={(id) => router.push(`/professional/${id}`)} />
+        <CircleGraph me={user} people={data.people} professionals={graphPros} mode={mode === 'people' ? 'people' : 'professionals'} onSelectPerson={(id) => router.push(`/person/${id}`)} onSelectProfessional={(id) => router.push(`/professional/${id}`)} onShowMore={() => setView('list')} />
       ) : mode === 'people' ? (
         data.people.length === 0 ? <EmptyState title="No people yet" description="Invite a friend or accept a connection to grow your circle." actionLabel="Invite a Friend" onAction={() => router.push('/invite')} />
         : data.people.map((p) => (

@@ -905,6 +905,9 @@ export const supabaseApi = {
   async loadSampleNetwork(_currentUserId: string) {
     throw new Error('Sample network is only available in the on-device demo.');
   },
+  async loadBusySampleNetwork(_currentUserId: string) {
+    throw new Error('Sample network is only available in the on-device demo.');
+  },
   async resetDemo() {
     throw new Error('Demo reset is only available in the on-device demo.');
   },
