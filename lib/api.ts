@@ -65,6 +65,12 @@ export const api = {
   adminRemoveJobMedia: (userId: string, mediaId: string) => backend.adminRemoveJobMedia(userId, mediaId),
   loadSampleNetwork: (currentUserId: string) => backend.loadSampleNetwork(currentUserId),
   loadBusySampleNetwork: (currentUserId: string) => backend.loadBusySampleNetwork(currentUserId),
+  createNomination: (userId: string, input: import('@/types').NominationInput) => backend.createNomination(userId, input),
+  listNominations: (userId: string) => backend.listNominations(userId),
+  cancelNomination: (userId: string, nominationId: string) => backend.cancelNomination(userId, nominationId),
+  previewNomination: (token: string) => backend.previewNomination(token),
+  claimNomination: (token: string, userId: string) => backend.claimNomination(token, userId),
+  declineNomination: (token: string) => backend.declineNomination(token),
   getState: () => backend.getState(),
   resetDemo: () => backend.resetDemo(),
 };

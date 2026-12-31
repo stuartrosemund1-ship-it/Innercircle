@@ -27,6 +27,15 @@ export function storagePath(kind: 'photo-id' | 'insurance' | 'qualification', us
   return `professionals/${userId}/${kind}/${Date.now()}-${safe}`;
 }
 
+/** A nominator’s confirmed vouch satisfies the reference rule. The pro may add one more. */
+export function nominatedApplicationIssues(input: ProfessionalApplicationInput, nominatorVouches: boolean): string[] {
+  if (!nominatorVouches) return applicationIssues(input);
+  const issues = applicationIssues({ ...input, referee_ids: input.referee_ids.length ? input.referee_ids : ['nominator'] });
+  const extra = new Set(input.referee_ids.filter(Boolean));
+  if (extra.size > 1) issues.push('You can add one more person to vouch for you.');
+  return issues.filter((issue) => issue !== 'Choose 1 or 2 connections to vouch for you.' || extra.size > 1);
+}
+
 export function applicationIssues(input: ProfessionalApplicationInput): string[] {
   const issues: string[] = [];
   if (!input.name.trim()) issues.push('Name is required.');

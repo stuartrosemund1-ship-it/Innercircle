@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { isDemoMode } from '@/lib/config';
-import { CODE_OF_CONDUCT, applicationIssues, storagePath } from '@/lib/application';
+import { CODE_OF_CONDUCT, applicationIssues, nominatedApplicationIssues, storagePath } from '@/lib/application';
 import { SOCIAL_PLATFORMS, socialLabel } from '@/lib/socialLinks';
 import { PROFESSIONAL_CATEGORIES, type ProfessionalApplicationInput, type ProfessionalCategory, type Profile, type SocialPlatform } from '@/types';
 import { colors, radii, spacing, typography } from '@/constants/theme';
@@ -42,6 +42,7 @@ export default function AddProfessionalScreen() {
   const [referees, setReferees] = useState<string[]>([]);
   const [conduct, setConduct] = useState(false);
   const [social, setSocial] = useState<Record<SocialPlatform, string>>({ instagram: '', facebook: '', tiktok: '', linkedin: '', youtube: '', x: '', website: '' });
+  const [nominated, setNominated] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -53,6 +54,14 @@ export default function AddProfessionalScreen() {
         connection.requester_id === user.id ? connection.recipient_id : connection.requester_id
       ));
       setConnections(state.profiles.filter((profile) => ids.includes(profile.id)));
+      const nomination = state.nominations.find((item) => item.claimed_by === user.id && (item.status === 'claimed' || item.status === 'applied'));
+      if (nomination) {
+        setNominated(true);
+        setName((current) => current || nomination.name);
+        setCategory(nomination.category);
+        if (nomination.town) setLocation((current) => current || nomination.town || '');
+        if (nomination.town) setServiceArea((current) => current || nomination.town || '');
+      }
     })();
     return () => { cancelled = true; };
   }, [user]);
@@ -86,7 +95,8 @@ export default function AddProfessionalScreen() {
       if (!draft.photo_id_path) return 'Add a photo ID.';
       if (!draft.insurance_doc_path && !draft.qualification_doc_path) return 'Add insurance or a qualification document.';
     }
-    if (step === 2 && referees.length < 1) return 'Choose 1 or 2 connections who can vouch for you.';
+    if (step === 2 && !nominated && referees.length < 1) return 'Choose 1 or 2 connections who can vouch for you.';
+    if (step === 2 && nominated && referees.length > 1) return 'You can add one more person to vouch for you.';
     return null;
   }
 
@@ -126,7 +136,7 @@ export default function AddProfessionalScreen() {
 
   async function save(submit: boolean) {
     if (submit) {
-      const issues = applicationIssues(input(true));
+      const issues = nominated ? nominatedApplicationIssues(input(true), true) : applicationIssues(input(true));
       if (issues.length) { Alert.alert('Application incomplete', issues[0]); return; }
     } else if (!name.trim()) {
       Alert.alert('Name required', 'Add a name before saving a draft.');
@@ -177,7 +187,7 @@ export default function AddProfessionalScreen() {
       ) : null}
       {step === 2 ? (
         <>
-          <Text style={styles.note}>Pick 1 or 2 people already in your circle. They must confirm before an admin can approve you.</Text>
+          <Text style={styles.note}>{nominated ? 'The member who nominated you already vouches for you. You can add one more person from your circle.' : 'Pick 1 or 2 people already in your circle. They must confirm before an admin can approve you.'}</Text>
           {connections.length === 0 ? <Text style={styles.note}>You have no accepted connections yet. Connect with someone, then come back to submit.</Text> : connections.map((profile) => {
             const selected = referees.includes(profile.id);
             return (

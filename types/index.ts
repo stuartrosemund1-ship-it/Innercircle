@@ -146,6 +146,38 @@ export interface LifeTeamAsk {
 export interface LifeTeamReply {
   id: string; ask_id: string; replier_id: string; professional_id: string; note: string | null; created_at: string;
 }
+export type NominationStatus = 'invited' | 'claimed' | 'applied' | 'approved' | 'declined' | 'expired' | 'cancelled';
+export interface Nomination {
+  id: string;
+  nominator_id: string;
+  name: string;
+  category: ProfessionalCategory;
+  business_name: string | null;
+  town: string | null;
+  slot_id: string | null;
+  trust_note: string;
+  status: NominationStatus;
+  invite_token_hash: string;
+  invite_token_plain?: string;
+  email: string | null;
+  phone: string | null;
+  claimed_by: string | null;
+  professional_id: string | null;
+  expires_at: string;
+  created_at: string;
+  claimed_at: string | null;
+}
+export interface NominationInput {
+  name: string;
+  category: ProfessionalCategory;
+  email: string;
+  phone: string;
+  business_name: string;
+  town: string;
+  slot_id: string | null;
+  trust_note: string;
+  consent: boolean;
+}
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   requests: true, introductions: true, references: true, applications: true, reports: true,
 };

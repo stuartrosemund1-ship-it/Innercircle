@@ -2,12 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   AppNotification, Connection, Conversation, ConversationMember, DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_PRIVACY,
   IntroductionRequest, Invitation, JobMedia, Message, PersonalTrust, PrivacySettings,
-  LifeTeamAsk, LifeTeamPick, LifeTeamRank, LifeTeamReply, LifeTeamSlot, Professional, ProfessionalApplicationInput, ProfessionalRecommendation, ProfessionalReference, ProfessionalReview, Profile, Report, ReportReason, ReportTargetType, ServiceRequest,
+  LifeTeamAsk, LifeTeamPick, LifeTeamRank, LifeTeamReply, LifeTeamSlot, Nomination, NominationInput, Professional, ProfessionalApplicationInput, ProfessionalRecommendation, ProfessionalReference, ProfessionalReview, Profile, Report, ReportReason, ReportTargetType, ServiceRequest,
 } from '@/types';
-import { applicationIssues, isApprovedProfessional } from '@/lib/application';
+import { isApprovedProfessional, nominatedApplicationIssues } from '@/lib/application';
 import { allowsNotification, deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { normalizeSocialLinks } from '@/lib/socialLinks';
+import {
+  findDuplicateNomination, isOpenNomination, nominationExpired, nominationExpiry, nominationIssues,
+  normalizeEmail, normalizeUkPhone, openNominationCount, NOMINATION_LIMIT,
+} from '@/lib/nominations';
 import { seedBusySample } from '@/lib/demo/busySample';
 import { createId, hashToken, nowIso } from '@/lib/id';
 
@@ -38,6 +42,7 @@ export interface DemoState {
   lifeTeamAsks: LifeTeamAsk[];
   lifeTeamReplies: LifeTeamReply[];
   jobMedia: JobMedia[];
+  nominations: Nomination[];
   sampleDataLoaded: boolean;
 }
 
@@ -47,7 +52,7 @@ function emptyState(): DemoState {
     sessionPasswordByEmail: {}, profiles: [], connections: [], professionals: [],
     references: [], recommendations: [], personalTrusts: [], introductions: [], conversations: [],
     conversationMembers: [], messages: [],     invitations: [], notifications: [], reports: [], serviceRequests: [], reviews: [],
-    lifeTeamSlots: [], lifeTeamPicks: [], lifeTeamAsks: [], lifeTeamReplies: [], jobMedia: [],
+    lifeTeamSlots: [], lifeTeamPicks: [], lifeTeamAsks: [], lifeTeamReplies: [], jobMedia: [], nominations: [],
     sampleDataLoaded: false,
   };
 }
@@ -76,6 +81,7 @@ export async function loadDemoState(): Promise<DemoState> {
         parsed.lifeTeamAsks = parsed.lifeTeamAsks ?? [];
         parsed.lifeTeamReplies = parsed.lifeTeamReplies ?? [];
         parsed.jobMedia = parsed.jobMedia ?? [];
+        parsed.nominations = parsed.nominations ?? [];
         memory = parsed;
         return memory;
       }
@@ -220,6 +226,20 @@ export const demoApi = {
       if (refs.some((reference) => reference.status === 'requested')) throw new Error('Outstanding reference requests must be confirmed before approval');
       professional.application_status = 'approved';
       professional.application_rejection_reason = null;
+      const nomination = state.nominations.find((item) => item.professional_id === professionalId && item.status === 'applied');
+      if (nomination) {
+        nomination.status = 'approved';
+        if (nomination.slot_id) {
+          const taken = state.lifeTeamPicks.some((pick) => pick.slot_id === nomination.slot_id && pick.rank === 1);
+          if (!taken) state.lifeTeamPicks.push({ id: createId('pick'), slot_id: nomination.slot_id, professional_id: professional.id, rank: 1, created_at: nowIso() });
+        }
+        if (!state.recommendations.some((rec) => rec.recommender_id === nomination.nominator_id && rec.professional_id === professional.id && rec.status === 'active')) {
+          state.recommendations.push({ id: createId('rec'), recommender_id: nomination.nominator_id, professional_id: professional.id, note: nomination.trust_note, visibility: 'private', status: 'active', created_at: nowIso() });
+        }
+        pushNotification(state, { recipient_id: nomination.nominator_id, type: 'application_update', title: 'Your nominee was approved', body: `${professional.name} is now on Inner Circle.`, reference_id: professional.id });
+        const nomineeId = professional.owner_user_id ?? professional.created_by;
+        pushNotification(state, { recipient_id: nomineeId, type: 'application_update', title: 'Your nomination was approved', body: 'The person who nominated you can now recommend you.', reference_id: professional.id });
+      }
     } else {
       professional.application_status = 'rejected';
       professional.application_rejection_reason = reason!.trim();
@@ -408,8 +428,9 @@ export const demoApi = {
   async submitProfessionalApplication(userId: string, input: ProfessionalApplicationInput) {
     const state = await loadDemoState();
     const refereeIds = [...new Set(input.referee_ids)];
+    const claimed = state.nominations.find((item) => item.claimed_by === userId && item.status === 'claimed');
     if (input.submit) {
-      const issues = applicationIssues({ ...input, referee_ids: refereeIds });
+      const issues = nominatedApplicationIssues({ ...input, referee_ids: refereeIds }, Boolean(claimed));
       if (issues.length) throw new Error(issues[0]);
     }
     for (const refereeId of refereeIds) {
@@ -448,6 +469,16 @@ export const demoApi = {
         reference_id: reference.id,
       });
     }
+    if (claimed) {
+      claimed.professional_id = professional.id;
+      if (input.submit) claimed.status = 'applied';
+      if (!state.references.some((reference) => reference.professional_id === professional.id && reference.referee_id === claimed.nominator_id)) {
+        state.references.push({
+          id: createId('ref'), professional_id: professional.id, applicant_id: userId, referee_id: claimed.nominator_id,
+          status: 'confirmed', note: claimed.trust_note, created_at: now, responded_at: now,
+        });
+      }
+    }
     if (input.submit) {
       professional.application_status = 'pending';
       professional.application_submitted_at = now;
@@ -461,7 +492,8 @@ export const demoApi = {
     if (!professional || (professional.created_by !== userId && professional.owner_user_id !== userId)) throw new Error('Not authorized');
     if (professional.application_status !== 'draft') throw new Error('Only a draft application can be submitted.');
     const refereeIds = state.references.filter((reference) => reference.professional_id === professionalId).map((reference) => reference.referee_id);
-    const issues = applicationIssues({
+    const claimed = state.nominations.find((item) => item.claimed_by === userId && (item.status === 'claimed' || item.professional_id === professionalId));
+    const issues = nominatedApplicationIssues({
       name: professional.name, category: professional.category, bio: professional.bio, location: professional.location,
       website: professional.website, contact_email: professional.contact_email, contact_phone: professional.contact_phone,
       experience: professional.experience, availability: professional.availability, avatar_url: professional.avatar_url,
@@ -472,8 +504,12 @@ export const demoApi = {
       price_min: professional.price_min, price_max: professional.price_max, currency: professional.currency,
       pricing_unit: professional.pricing_unit, pricing_notes: professional.pricing_notes,
       referee_ids: refereeIds, submit: true,
-    });
+    }, Boolean(claimed));
     if (issues.length) throw new Error(issues[0]);
+    if (claimed) {
+      claimed.professional_id = professional.id;
+      claimed.status = 'applied';
+    }
     professional.application_status = 'pending';
     professional.application_submitted_at = nowIso();
     await save(state);
@@ -1020,5 +1056,96 @@ export const demoApi = {
     await save(state);
     return state;
   },
+  async createNomination(userId: string, input: NominationInput) {
+    const state = await loadDemoState();
+    expireNominations(state);
+    const issues = nominationIssues(input);
+    if (issues.length) throw new Error(issues[0]);
+    if (openNominationCount(state.nominations, userId) >= NOMINATION_LIMIT) throw new Error('You already have 10 open nominations.');
+    const email = normalizeEmail(input.email);
+    const phone = normalizeUkPhone(input.phone);
+    if (findDuplicateNomination(state.nominations, email, phone)) throw new Error('That email or phone already has an open nomination.');
+    if (input.slot_id && !state.lifeTeamSlots.some((slot) => slot.id === input.slot_id && slot.owner_id === userId)) throw new Error('That Life Team slot is not yours.');
+    const token = createId('nom');
+    const nomination: Nomination = {
+      id: createId('nomination'), nominator_id: userId, name: input.name.trim(), category: input.category,
+      business_name: input.business_name.trim() || null, town: input.town.trim() || null, slot_id: input.slot_id,
+      trust_note: input.trust_note.trim(), status: 'invited', invite_token_hash: await hashToken(token), invite_token_plain: token,
+      email, phone, claimed_by: null, professional_id: null, expires_at: nominationExpiry(), created_at: nowIso(), claimed_at: null,
+    };
+    state.nominations.unshift(nomination);
+    // TODO: send the invite by SMS or email from a server-side function only. Do not send from the app.
+    await save(state);
+    return { nomination, token };
+  },
+  async listNominations(userId: string) {
+    const state = await loadDemoState();
+    expireNominations(state);
+    await save(state);
+    const admin = state.profiles.find((profile) => profile.id === userId)?.is_admin;
+    return state.nominations.filter((item) => item.nominator_id === userId || item.claimed_by === userId || admin).map((item) => ({
+      ...item,
+      email: item.nominator_id === userId || admin ? item.email : null,
+      phone: item.nominator_id === userId || admin ? item.phone : null,
+    }));
+  },
+  async cancelNomination(userId: string, nominationId: string) {
+    const state = await loadDemoState();
+    const nomination = state.nominations.find((item) => item.id === nominationId);
+    if (!nomination || nomination.nominator_id !== userId || !isOpenNomination(nomination.status)) throw new Error('That nomination cannot be cancelled.');
+    nomination.status = 'cancelled';
+    nomination.email = null;
+    nomination.phone = null;
+    nomination.invite_token_plain = undefined;
+    await save(state);
+  },
+  async previewNomination(token: string) {
+    const state = await loadDemoState();
+    expireNominations(state);
+    const hash = await hashToken(token);
+    const nomination = state.nominations.find((item) => item.invite_token_hash === hash);
+    if (!nomination) throw new Error('This invite could not be found.');
+    return { name: nomination.name, category: nomination.category, town: nomination.town, status: nomination.status, nominator: state.profiles.find((profile) => profile.id === nomination.nominator_id)?.full_name ?? 'A member' };
+  },
+  async claimNomination(token: string, userId: string) {
+    const state = await loadDemoState();
+    expireNominations(state);
+    const hash = await hashToken(token);
+    const nomination = state.nominations.find((item) => item.invite_token_hash === hash);
+    if (!nomination) throw new Error('This invite could not be found.');
+    if (nomination.status === 'expired') throw new Error('This invite has expired.');
+    if (nomination.status !== 'invited') throw new Error('This invite is no longer open.');
+    if (nomination.nominator_id === userId) throw new Error('You cannot claim your own nomination.');
+    nomination.status = 'claimed';
+    nomination.claimed_by = userId;
+    nomination.claimed_at = nowIso();
+    nomination.email = null;
+    nomination.phone = null;
+    nomination.invite_token_plain = undefined;
+    pushNotification(state, { recipient_id: nomination.nominator_id, type: 'application_update', title: `${nomination.name} accepted your nomination`, body: 'They can now apply. You will hear when an admin has reviewed them.', reference_id: nomination.id });
+    await save(state);
+    return nomination;
+  },
+  async declineNomination(token: string) {
+    const state = await loadDemoState();
+    const hash = await hashToken(token);
+    const nomination = state.nominations.find((item) => item.invite_token_hash === hash);
+    if (!nomination || nomination.status !== 'invited') throw new Error('This invite is no longer open.');
+    nomination.status = 'declined';
+    nomination.email = null;
+    nomination.phone = null;
+    nomination.invite_token_plain = undefined;
+    await save(state);
+  },
   async resetDemo() { return resetDemoState(); },
 };
+
+function expireNominations(state: DemoState) {
+  for (const nomination of state.nominations) {
+    if (!nominationExpired(nomination)) continue;
+    nomination.status = 'expired';
+    nomination.email = null;
+    nomination.phone = null;
+    nomination.invite_token_plain = undefined;
+  }
+}

@@ -25,6 +25,7 @@ export default function AdminApplicationScreen() {
   const [professional, setProfessional] = useState<Professional | null>(null);
   const [references, setReferences] = useState<ProfessionalReference[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [nomination, setNomination] = useState<import('@/types').Nomination | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,7 @@ export default function AdminApplicationScreen() {
         setProfessional(state.professionals.find((item) => item.id === id) ?? null);
         setReferences(state.references.filter((reference) => reference.professional_id === id));
         setProfiles(state.profiles);
+        setNomination(state.nominations.find((item) => item.professional_id === id) ?? null);
         setLoading(false);
       });
     };
@@ -55,6 +57,13 @@ export default function AdminApplicationScreen() {
         {isVerifiedProfessional(professional) ? <VerifiedBadge /> : null}
       </View>
       <Text style={styles.status}>{applicationStatusLabel(professional.application_status)}</Text>
+      {nomination ? (
+        <>
+          <Text style={styles.body}>Nominated by {name(nomination.nominator_id)} on {when(nomination.created_at)}</Text>
+          <Text style={styles.body}>{nomination.trust_note}</Text>
+          {nomination.email || nomination.phone ? <Text style={styles.caption}>{[nomination.phone, nomination.email].filter(Boolean).join(' · ')}</Text> : null}
+        </>
+      ) : null}
       <SocialLinkRow links={professional.social_links} />
       {professional.application_rejection_reason ? <Text style={styles.body}>Reason: {professional.application_rejection_reason}</Text> : null}
       <Field label="Category" value={professional.category} />

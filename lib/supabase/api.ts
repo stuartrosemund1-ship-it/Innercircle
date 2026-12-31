@@ -6,8 +6,9 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_PRIVACY, type AppNotification, type Connection, type Conversation, type ConversationMember,
   type IntroductionRequest, type Invitation, type JobMedia, type LifeTeamAsk, type LifeTeamPick, type LifeTeamRank, type LifeTeamReply, type LifeTeamSlot, type Message, type NotificationType, type PersonalTrust,
   type PriceCurrency, type PricingUnit, type PrivacySettings, type Professional, type ProfessionalApplicationInput,
-  type ProfessionalRecommendation, type ProfessionalReference, type ProfessionalReview, type Profile, type Report, type ReportReason, type ReportTargetType, type ServiceRequest,
+  type Nomination, type NominationInput, type ProfessionalRecommendation, type ProfessionalReference, type ProfessionalReview, type Profile, type Report, type ReportReason, type ReportTargetType, type ServiceRequest,
 } from '@/types';
+import { nominatedApplicationIssues } from '@/lib/application';
 import { deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { normalizeSocialLinks, type SocialLinks } from '@/lib/socialLinks';
@@ -39,6 +40,7 @@ export interface AppSnapshot {
   lifeTeamAsks: LifeTeamAsk[];
   lifeTeamReplies: LifeTeamReply[];
   jobMedia: JobMedia[];
+  nominations: Nomination[];
 }
 
 const listeners = new Set<() => void>();
@@ -230,7 +232,14 @@ async function loadSnapshot(): Promise<AppSnapshot> {
     lifeTeamAsks: (lifeTeamAsks.data ?? []) as LifeTeamAsk[],
     lifeTeamReplies: (lifeTeamReplies.data ?? []) as LifeTeamReply[],
     jobMedia: (jobMedia.data ?? []) as JobMedia[],
+    nominations: await loadNominations(),
   };
+}
+
+async function loadNominations(): Promise<Nomination[]> {
+  const { data, error } = await db().from('nominations').select('id, nominator_id, name, category, business_name, town, slot_id, trust_note, status, invite_token_hash, email, phone, claimed_by, professional_id, expires_at, created_at, claimed_at');
+  if (error) return [];
+  return (data ?? []) as Nomination[];
 }
 
 function acceptedIds(connections: Connection[], userId: string): Set<string> {
@@ -406,8 +415,10 @@ export const supabaseApi = {
   async submitProfessionalApplication(userId: string, input: ProfessionalApplicationInput) {
     await assertSelf(userId);
     const refereeIds = [...new Set(input.referee_ids)];
+    const nominations = await loadNominations();
+    const claimed = nominations.find((item) => item.claimed_by === userId && item.status === 'claimed');
     if (input.submit) {
-      const issues = applicationIssues({ ...input, referee_ids: refereeIds });
+      const issues = nominatedApplicationIssues({ ...input, referee_ids: refereeIds }, Boolean(claimed));
       if (issues.length) throw new Error(issues[0]);
     }
     if (refereeIds.length > 2) throw new Error('Choose at most 2 references.');
@@ -465,6 +476,10 @@ export const supabaseApi = {
       }
     }
     let saved = row;
+    if (claimed) {
+      const attached = await db().rpc('attach_nomination', { p_professional_id: row.id });
+      fail(attached.error);
+    }
     if (input.submit) {
       const updated = await db().from('professionals').update({ application_status: 'pending' }).eq('id', row.id).select(PROFESSIONAL_COLUMNS).single();
       fail(updated.error);
@@ -478,6 +493,11 @@ export const supabaseApi = {
   },
   async finalizeProfessionalApplication(userId: string, professionalId: string) {
     await assertSelf(userId);
+    const nominations = await loadNominations();
+    if (nominations.some((item) => item.claimed_by === userId && item.status === 'claimed')) {
+      const attached = await db().rpc('attach_nomination', { p_professional_id: professionalId });
+      fail(attached.error);
+    }
     const { data, error } = await db().from('professionals').update({ application_status: 'pending' }).eq('id', professionalId).select(PROFESSIONAL_COLUMNS).single();
     fail(error);
     if (!data) throw new Error('Could not submit application');
@@ -899,6 +919,47 @@ export const supabaseApi = {
     fail(error);
     clearPasswordRecovery();
     await db().auth.signOut();
+    emit();
+  },
+  async createNomination(userId: string, input: NominationInput) {
+    await assertSelf(userId);
+    const { data, error } = await db().rpc('create_nomination', {
+      p_name: input.name, p_category: input.category, p_email: input.email, p_phone: input.phone,
+      p_business_name: input.business_name, p_town: input.town, p_slot_id: input.slot_id,
+      p_trust_note: input.trust_note, p_consent: input.consent,
+    });
+    fail(error);
+    const row = Array.isArray(data) ? data[0] : data;
+    emit();
+    return { nomination: { id: row.nomination_id } as Nomination, token: row.invite_token as string };
+  },
+  async listNominations(userId: string) {
+    await assertSelf(userId);
+    return loadNominations();
+  },
+  async cancelNomination(userId: string, nominationId: string) {
+    await assertSelf(userId);
+    const { error } = await db().rpc('cancel_nomination', { p_nomination_id: nominationId });
+    fail(error);
+    emit();
+  },
+  async previewNomination(token: string) {
+    const { data, error } = await db().rpc('preview_nomination', { p_token: token });
+    fail(error);
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('This invite could not be found.');
+    return { name: row.name as string, category: row.category as string, town: (row.town as string | null) ?? null, status: row.status as string, nominator: row.nominator as string };
+  },
+  async claimNomination(token: string, userId: string) {
+    await assertSelf(userId);
+    const { data, error } = await db().rpc('claim_nomination', { p_token: token });
+    fail(error);
+    emit();
+    return data as Nomination;
+  },
+  async declineNomination(token: string) {
+    const { error } = await db().rpc('decline_nomination', { p_token: token });
+    fail(error);
     emit();
   },
   async loadSampleNetwork(_currentUserId: string) {

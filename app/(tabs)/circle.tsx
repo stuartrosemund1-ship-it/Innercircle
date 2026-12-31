@@ -94,6 +94,7 @@ export default function CircleScreen() {
       ) : null}
 
       <Text style={styles.networkTitle}>My Network</Text>
+      {mode === 'professionals' ? <Button title="Nominate a professional" variant="secondary" onPress={() => router.push('/nominate')} style={{ marginBottom: spacing.sm }} /> : null}
       <View style={styles.segment}>
         {(['people', 'professionals', 'shared'] as Mode[]).map((m) => (
           <Pressable key={m} onPress={() => setMode(m)} style={[styles.segBtn, mode === m && styles.segBtnActive]}>

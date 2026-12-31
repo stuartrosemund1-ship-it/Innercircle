@@ -7,7 +7,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: 'What we hold',
-    body: 'We hold your name, email address, password (stored by the sign-in service, not in plain text in the app), profile details you choose to add, your connections, recommendations, messages, and introduction requests. If you apply as a professional we also hold your category, years of experience, licence or registration number, issuing body, service area, and the storage paths of your photo ID, insurance, and qualification documents. We hold reports you make or that are made about you, and a record of when you agreed to these terms.',
+    body: 'We hold your name, email address, password (stored by the sign-in service, not in plain text in the app), profile details you choose to add, your connections, recommendations, messages, and introduction requests. If you apply as a professional we also hold your category, years of experience, licence or registration number, issuing body, service area, and the storage paths of your photo ID, insurance, and qualification documents. If a member nominates you, we hold the name, trade, town, and the phone number or email they gave us, plus their note about why they trust you. Those contact details are visible only to the member who nominated you and to admins, and we delete them when the invite is claimed, declined, cancelled, or expires. We hold reports you make or that are made about you, and a record of when you agreed to these terms.',
   },
   {
     heading: 'Why we use it',

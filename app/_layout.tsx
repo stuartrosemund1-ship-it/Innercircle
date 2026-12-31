@@ -8,6 +8,7 @@ import { colors } from '@/constants/theme';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { isDemoMode } from '@/lib/config';
 import { getPendingInvite } from '@/lib/pendingInvite';
+import { getPendingNomination } from '@/lib/pendingNomination';
 import { isPasswordRecovery, listenForAuthLinks } from '@/lib/supabase/linking';
 
 export { ErrorBoundary } from 'expo-router';
@@ -24,18 +25,22 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const inAuth = route[0] === '(auth)';
     const inOnboarding = route[0] === 'onboarding';
     const inJoin = route[0] === 'join';
+    const inClaim = route[0] === 'claim';
+    const inApply = route[0] === 'add-professional';
     const inLegal = route[0] === 'legal';
     const onReset = inAuth && route[1] === 'reset-password';
     const pendingInvite = getPendingInvite();
+    const pendingNomination = getPendingNomination();
     if (user && pendingInvite && !inJoin) { router.replace(`/join/${pendingInvite}`); return; }
+    if (user && pendingNomination && !inClaim) { router.replace(`/claim/${pendingNomination}`); return; }
     if (user && isPasswordRecovery() && !onReset) { router.replace('/(auth)/reset-password'); return; }
-    if (!user && !inAuth && !inJoin && !inLegal) { router.replace('/(auth)/welcome'); return; }
+    if (!user && !inAuth && !inJoin && !inClaim && !inLegal) { router.replace('/(auth)/welcome'); return; }
     if (user && inAuth && !onReset) {
       router.replace(!user.onboarding_completed ? '/onboarding' : '/(tabs)');
       return;
     }
     if (user && isPasswordRecovery()) return;
-    if (user && !user.onboarding_completed && !inOnboarding && !inAuth && !inJoin) router.replace('/onboarding');
+    if (user && !user.onboarding_completed && !inOnboarding && !inAuth && !inJoin && !inClaim && !inApply) router.replace('/onboarding');
   }, [user, loading, segments, router]);
   if (loading) return <LoadingState label="Opening LifeCircle…" />;
   return <>{children}</>;
@@ -62,6 +67,9 @@ export default function RootLayout() {
           <Stack.Screen name="add-professional" options={{ title: 'Apply as a professional', presentation: 'modal' }} />
           <Stack.Screen name="invite" options={{ title: 'Invite a friend', presentation: 'modal' }} />
           <Stack.Screen name="join/[token]" options={{ title: 'Accept invite' }} />
+          <Stack.Screen name="claim/[token]" options={{ title: 'Nomination' }} />
+          <Stack.Screen name="nominate" options={{ title: 'Nominate a professional', presentation: 'modal' }} />
+          <Stack.Screen name="nominations" options={{ title: 'My nominations' }} />
           <Stack.Screen name="recommend" options={{ title: 'Recommend', presentation: 'modal' }} />
           <Stack.Screen name="request-intro" options={{ title: 'Request introduction', presentation: 'modal' }} />
           <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', presentation: 'modal' }} />

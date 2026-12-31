@@ -45,6 +45,7 @@ export default function ProfileScreen() {
       {user.is_admin ? <Button title="Admin dashboard" onPress={() => router.push('/admin')} style={styles.gap} /> : null}
       <Button title="Invite a friend" variant="teal" onPress={() => router.push('/invite')} style={styles.gap} />
       <Button title="Apply as a professional" onPress={() => router.push('/add-professional')} style={styles.gap} />
+      <Button title="My nominations" variant="secondary" onPress={() => router.push('/nominations')} style={styles.gap} />
       {applications.length > 0 ? (
         <View style={styles.applications}>
           <Text style={styles.section}>Your applications</Text>

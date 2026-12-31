@@ -6,6 +6,7 @@ import { TextField } from '@/components/ui/TextField';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { isVerifiedProfessional } from '@/lib/application';
@@ -36,6 +37,7 @@ export default function DiscoverScreen() {
       <Text style={styles.title}>Discover</Text>
       <Text style={styles.sub}>Network recommendations are prioritised. General results are labelled honestly.</Text>
       <TextField label="Search" placeholder="People, professionals, categories…" value={query} onChangeText={setQuery} />
+      <Button title="Nominate a professional" variant="secondary" onPress={() => router.push('/nominate')} style={{ marginBottom: spacing.md }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
         <Pressable style={[styles.chip, !category && styles.chipActive]} onPress={() => setCategory(undefined)}><Text style={styles.chipText}>All</Text></Pressable>
         {PROFESSIONAL_CATEGORIES.map((c) => (
@@ -61,6 +63,9 @@ export default function DiscoverScreen() {
           </Pressable>
         ))}
       <Text style={styles.section}>Your own records (not network-vetted)</Text>
+      {query.trim() && network.length === 0 && general.length === 0 ? (
+        <Button title="Can't find them? Nominate them" variant="secondary" onPress={() => router.push('/nominate')} style={{ marginBottom: spacing.md }} />
+      ) : null}
       {general.length === 0 ? <Text style={styles.muted}>No general matches in your private records.</Text> : general.map((p) => (
         <Pressable key={p.id} style={styles.row} onPress={() => router.push(`/professional/${p.id}`)}>
           <Avatar name={p.name} uri={p.avatar_url} />

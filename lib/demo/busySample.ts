@@ -1,7 +1,7 @@
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_PRIVACY,
   type Connection, type JobMedia, type LifeTeamPick, type LifeTeamSlot, type Professional, type ProfessionalRecommendation,
-  type ProfessionalReview, type Profile, type ServiceRequest,
+  type Nomination, type ProfessionalReview, type Profile, type ServiceRequest,
 } from '@/types';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { createId, nowIso } from '@/lib/id';
@@ -112,6 +112,7 @@ export function seedBusySample(state: DemoState, currentUserId: string) {
   state.lifeTeamAsks = [];
   state.lifeTeamReplies = [];
   state.jobMedia = [];
+  state.nominations = [];
 
   const people = PEOPLE.map((item) => profile(item.name, item.city, item.bio));
   state.profiles.push(...people);
@@ -235,5 +236,49 @@ export function seedBusySample(state: DemoState, currentUserId: string) {
   notify('life_team_reply', 'A Life Team suggestion', 'Aisha Rahman suggested Mark Dunne as a backup electrician.', null);
   notify('recommendation_shared', 'Shared again', 'Nia Williams also recommended Alex Rivera.', byName('Alex Rivera').id);
 
+  const electrician = state.lifeTeamSlots.find((slot) => slot.owner_id === currentUserId && slot.profession === 'Electrician');
+  const leah = profile('Leah Morgan', 'Bristol', 'Nominated mechanic.');
+  state.profiles.push(leah);
+  state.sessionPasswordByEmail[leah.email] = 'demo-only';
+  const leahPro: Professional = {
+    ...professional(leah.id, { name: 'Leah Morgan', role: 'Mechanic', category: 'Mechanics and Automotive', city: 'Bristol', verified: false }),
+    owner_user_id: leah.id, application_status: 'pending', application_submitted_at: now, application_reviewed_at: null,
+    licence_number: 'IMI-4410', licence_issuer: 'IMI', photo_id_path: 'professionals/sample/photo-id/leah-morgan.jpg',
+    insurance_doc_path: 'professionals/sample/insurance/leah-morgan.pdf', conduct_accepted_at: now, years_experience: 12,
+    service_area: 'Bristol', is_verified: false, verification_status: 'unverified', verified_at: null,
+  };
+  state.professionals.push(leahPro);
+  state.references.push({
+    id: createId('ref'), professional_id: leahPro.id, applicant_id: leah.id, referee_id: currentUserId,
+    status: 'confirmed', note: 'Leah serviced our car and explained the work.', created_at: now, responded_at: now,
+  });
+  const invite = (partial: Partial<Nomination> & Pick<Nomination, 'name' | 'category' | 'status' | 'trust_note'>): Nomination => ({
+    id: createId('nomination'), nominator_id: currentUserId, business_name: null, town: 'Bristol', slot_id: null,
+    invite_token_hash: partial.invite_token_plain ? demoHash(partial.invite_token_plain) : createId('hash'),
+    email: null, phone: null, claimed_by: null, professional_id: null,
+    expires_at: new Date(Date.now() + 10 * 86400000).toISOString(), created_at: now, claimed_at: null,
+    ...partial,
+  });
+  state.nominations.push(
+    invite({
+      name: 'Nadia Hussain', category: 'Electricians and Plumbers', status: 'invited', business_name: 'Hussain Electrical',
+      town: 'Bristol', slot_id: electrician?.id ?? null, trust_note: 'Nadia rewired our kitchen and left it tidy.',
+      email: 'nadia.hussain@example.com', phone: '07700900123', invite_token_plain: 'demo-nadia-invite',
+    }),
+    invite({
+      name: 'Leah Morgan', category: 'Mechanics and Automotive', status: 'applied', trust_note: 'Leah serviced our car and explained the work.',
+      claimed_by: leah.id, professional_id: leahPro.id, claimed_at: now,
+    }),
+    invite({
+      name: 'Samir Patel', category: 'Home Maintenance', status: 'declined', trust_note: 'Samir fitted our shelves.',
+    }),
+  );
+
   state.sampleDataLoaded = true;
+}
+
+function demoHash(token: string): string {
+  let h = 0;
+  for (let i = 0; i < token.length; i += 1) { h = (h << 5) - h + token.charCodeAt(i); h |= 0; }
+  return `h_${Math.abs(h).toString(16)}_${token.length}`;
 }

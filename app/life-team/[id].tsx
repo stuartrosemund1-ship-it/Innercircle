@@ -85,7 +85,14 @@ export default function LifeTeamSlotScreen() {
             try { await api.askLifeTeam(user.id, slot.id); Alert.alert('Asked', `Your circle will see “Who's your ${slot.profession.toLowerCase()}?”`); }
             catch (error) { Alert.alert('Could not ask', error instanceof Error ? error.message : 'Try again'); }
           }} />
-          <Button title="Browse approved professionals" variant="secondary" onPress={() => router.push({ pathname: '/life-team/browse', params: { profession: slot.profession, slotId: slot.id } })} style={{ marginTop: spacing.sm }} />
+          {picks.some((pick) => pick.rank === 1) ? (
+            <Button title="Browse approved professionals" variant="secondary" onPress={() => router.push({ pathname: '/life-team/browse', params: { profession: slot.profession, slotId: slot.id } })} style={{ marginTop: spacing.sm }} />
+          ) : (
+            <>
+              <Button title="Choose from my circle" variant="secondary" onPress={() => router.push({ pathname: '/life-team/browse', params: { profession: slot.profession, slotId: slot.id } })} style={{ marginTop: spacing.sm }} />
+              <Button title="Nominate someone new" onPress={() => router.push({ pathname: '/nominate', params: { slotId: slot.id } })} style={{ marginTop: spacing.sm }} />
+            </>
+          )}
         </>
       ) : myPick ? (
         <Button title={`Suggest ${myPick.name}`} onPress={async () => {
