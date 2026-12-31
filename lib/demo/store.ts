@@ -4,8 +4,8 @@ import {
   IntroductionRequest, Invitation, JobMedia, Message, PersonalTrust, PrivacySettings,
   LifeTeamAsk, LifeTeamPick, LifeTeamRank, LifeTeamReply, LifeTeamSlot, Professional, ProfessionalApplicationInput, ProfessionalRecommendation, ProfessionalReference, ProfessionalReview, Profile, Report, ReportReason, ReportTargetType, ServiceRequest,
 } from '@/types';
-import { applicationIssues, assertPriceOrder, isApprovedProfessional } from '@/lib/application';
-import { allowsNotification, budgetFits, deliverExternalNotification } from '@/lib/engagement';
+import { applicationIssues, isApprovedProfessional } from '@/lib/application';
+import { allowsNotification, deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { normalizeSocialLinks } from '@/lib/socialLinks';
 import { seedBusySample } from '@/lib/demo/busySample';
@@ -116,7 +116,7 @@ function pushNotification(state: DemoState, partial: Omit<AppNotification, 'id' 
   state.notifications.unshift({ id: createId('notif'), created_at: nowIso(), read_at: null, ...partial });
 }
 
-function teamProfessional(name: string, role: string, category: Professional['category'], min: number, max: number, unit: Professional['pricing_unit'], verified: boolean, createdBy: string): Professional {
+function teamProfessional(name: string, role: string, category: Professional['category'], verified: boolean, createdBy: string): Professional {
   const now = nowIso();
   return {
     id: createId('pro'), owner_user_id: createdBy, created_by: createdBy, name, category,
@@ -124,7 +124,7 @@ function teamProfessional(name: string, role: string, category: Professional['ca
     experience: null, availability: null, avatar_url: null, years_experience: 8, licence_number: null, licence_issuer: null,
     service_area: 'Bristol', photo_id_path: null, insurance_doc_path: null, qualification_doc_path: null, conduct_accepted_at: now,
     application_status: 'approved', application_rejection_reason: null, application_submitted_at: now, application_reviewed_at: now,
-    price_min: min, price_max: max, currency: 'GBP', pricing_unit: unit, pricing_notes: null,
+    price_min: null, price_max: null, currency: 'GBP', pricing_unit: null, pricing_notes: null,
     qualifications: [role], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: role, social_links: {},
     verification_status: verified ? 'verified' : 'unverified', is_verified: verified, verified_at: verified ? now : null, created_at: now,
   };
@@ -215,7 +215,6 @@ export const demoApi = {
     if (!professional) throw new Error('Application not found');
     if (decision === 'rejected' && !reason?.trim()) throw new Error('A rejection reason is required');
     if (decision === 'approved') {
-      if (professional.price_min == null || professional.price_max == null || !professional.pricing_unit) throw new Error('A price range is required before approval');
       const refs = state.references.filter((reference) => reference.professional_id === professionalId);
       if (!refs.some((reference) => reference.status === 'confirmed')) throw new Error('At least one confirmed reference is required before approval');
       if (refs.some((reference) => reference.status === 'requested')) throw new Error('Outstanding reference requests must be confirmed before approval');
@@ -270,7 +269,7 @@ export const demoApi = {
     const professional = state.professionals.find((item) => item.id === input.professionalId);
     if (!professional || !isApprovedProfessional(professional)) throw new Error('You can only request a quote from an approved professional.');
     if (!input.serviceNeeded.trim() || !input.preferredDates.trim() || !input.location.trim()) throw new Error('Service, dates, and location are required.');
-    if (input.budget == null || !budgetFits(input.budget, professional.price_min, professional.price_max)) throw new Error('Choose a budget inside the published price range.');
+    if (input.budget == null || input.budget < 0) throw new Error('Enter a budget.');
     const request: ServiceRequest = {
       id: createId('req'), professional_id: professional.id, member_id: userId,
       service_needed: input.serviceNeeded.trim(), preferred_dates: input.preferredDates.trim(),
@@ -408,7 +407,6 @@ export const demoApi = {
   },
   async submitProfessionalApplication(userId: string, input: ProfessionalApplicationInput) {
     const state = await loadDemoState();
-    assertPriceOrder(input.price_min, input.price_max);
     const refereeIds = [...new Set(input.referee_ids)];
     if (input.submit) {
       const issues = applicationIssues({ ...input, referee_ids: refereeIds });
@@ -881,7 +879,7 @@ export const demoApi = {
       photo_id_path: 'professionals/sample/photo-id/alex-rivera.jpg', insurance_doc_path: 'professionals/sample/insurance/alex-rivera.pdf',
       qualification_doc_path: 'professionals/sample/qualification/alex-rivera.pdf', conduct_accepted_at: reviewedAt,
       application_status: 'approved', application_rejection_reason: null, application_submitted_at: reviewedAt, application_reviewed_at: reviewedAt,
-      price_min: 40, price_max: 60, currency: 'GBP', pricing_unit: 'per_session', pricing_notes: 'First session includes a movement screen.',
+      price_min: null, price_max: null, currency: 'GBP', pricing_unit: null, pricing_notes: null,
       qualifications: ['CIMSPA', 'Level 3 Personal Trainer', 'First aid'],
       portfolio: [
         { title: 'Strength block', caption: 'A twelve-week plan for a home gym in Bristol.' },
@@ -900,7 +898,7 @@ export const demoApi = {
       photo_id_path: 'professionals/sample/photo-id/morgan-ellis.jpg', insurance_doc_path: null,
       qualification_doc_path: 'professionals/sample/qualification/morgan-ellis.pdf', conduct_accepted_at: reviewedAt,
       application_status: 'pending', application_rejection_reason: null, application_submitted_at: reviewedAt, application_reviewed_at: null,
-      price_min: 80, price_max: 120, currency: 'GBP', pricing_unit: 'per_hour', pricing_notes: 'Call-out is included in the first hour.',
+      price_min: null, price_max: null, currency: 'GBP', pricing_unit: null, pricing_notes: null,
       qualifications: ['NICEIC'], portfolio: [{ title: 'Kitchen rewire', caption: 'A full domestic rewire, finished in five days.' }], typical_response_time: 'Usually replies within two days', life_role: 'Electrician', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
@@ -912,7 +910,7 @@ export const demoApi = {
       photo_id_path: 'professionals/sample/photo-id/priya-nair.jpg', insurance_doc_path: 'professionals/sample/insurance/priya-nair.pdf',
       qualification_doc_path: 'professionals/sample/qualification/priya-nair.pdf', conduct_accepted_at: reviewedAt,
       application_status: 'pending', application_rejection_reason: null, application_submitted_at: reviewedAt, application_reviewed_at: null,
-      price_min: 55, price_max: 90, currency: 'GBP', pricing_unit: 'per_session', pricing_notes: 'A first meeting is charged at the lower rate.',
+      price_min: null, price_max: null, currency: 'GBP', pricing_unit: null, pricing_notes: null,
       qualifications: ['ICAEW'], portfolio: [], typical_response_time: 'Usually replies within a day', life_role: 'Accountant', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
@@ -924,7 +922,7 @@ export const demoApi = {
       photo_id_path: 'professionals/sample/photo-id/sam-brooks.jpg', insurance_doc_path: 'professionals/sample/insurance/sam-brooks.pdf',
       qualification_doc_path: null, conduct_accepted_at: reviewedAt,
       application_status: 'rejected',       application_rejection_reason: 'The insurance document did not match the name on the application.', application_submitted_at: reviewedAt, application_reviewed_at: reviewedAt,
-      price_min: 30, price_max: 45, currency: 'GBP', pricing_unit: 'per_hour', pricing_notes: null,
+      price_min: null, price_max: null, currency: 'GBP', pricing_unit: null, pricing_notes: null,
       qualifications: [], portfolio: [], typical_response_time: null, life_role: 'Builder', social_links: {},
       verification_status: 'unverified', is_verified: false, verified_at: null, created_at: reviewedAt,
     };
@@ -962,14 +960,14 @@ export const demoApi = {
     pushNotification(state, { recipient_id: currentUserId, type: 'service_request', title: 'New quote request', body: 'Sarah Chen asked Morgan Ellis for a quote: kitchen lighting circuit.', reference_id: incoming.id });
     pushNotification(state, { recipient_id: currentUserId, type: 'service_request_update', title: 'Quote request sent', body: 'Your quote request to Alex Rivera is waiting for a reply.', reference_id: pendingMine.id });
     pushNotification(state, { recipient_id: currentUserId, type: 'reference_request', title: 'Reference still open', body: 'James Okonkwo has not yet confirmed the reference for Morgan Ellis.', reference_id: null });
-    const helen = teamProfessional('Helen Crowe', 'Accountant', 'Accountants and Financial Advisers', 120, 180, 'per_session', true, sarah.id);
-    const tom = teamProfessional('Tom Adeyemi', 'Plumber', 'Electricians and Plumbers', 60, 95, 'per_hour', true, sarah.id);
+    const helen = teamProfessional('Helen Crowe', 'Accountant', 'Accountants and Financial Advisers', true, sarah.id);
+    const tom = teamProfessional('Tom Adeyemi', 'Plumber', 'Electricians and Plumbers', true, sarah.id);
     tom.social_links = { facebook: 'https://www.facebook.com/tomadeyemiplumbing', website: 'https://www.tomadeyemi.co.uk' };
-    const anita = teamProfessional('Dr Anita Shah', 'Dentist', 'Health and Wellbeing', 80, 150, 'per_session', true, james.id);
-    const maya = teamProfessional('Maya Cole', 'Cleaner', 'Cleaners and Gardeners', 18, 25, 'per_hour', false, sarah.id);
-    const owen = teamProfessional('Owen Clarke', 'Solicitor', 'Lawyers', 200, 350, 'per_hour', true, james.id);
+    const anita = teamProfessional('Dr Anita Shah', 'Dentist', 'Health and Wellbeing', true, james.id);
+    const maya = teamProfessional('Maya Cole', 'Cleaner', 'Cleaners and Gardeners', false, sarah.id);
+    const owen = teamProfessional('Owen Clarke', 'Solicitor', 'Lawyers', true, james.id);
     owen.social_links = { linkedin: 'https://www.linkedin.com/in/owenclarke', website: 'https://www.owenclarke.law' };
-    const ibrahim = teamProfessional('Ibrahim Khan', 'Electrician', 'Electricians and Plumbers', 70, 110, 'per_hour', true, sarah.id);
+    const ibrahim = teamProfessional('Ibrahim Khan', 'Electrician', 'Electricians and Plumbers', true, sarah.id);
     state.professionals.push(helen, tom, anita, maya, owen, ibrahim);
     const older = new Date(Date.now() - 10 * 86400000).toISOString();
     const ensureSlots = (ownerId: string) => {

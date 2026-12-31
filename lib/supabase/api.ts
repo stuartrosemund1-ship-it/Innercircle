@@ -1,14 +1,14 @@
 import * as Linking from 'expo-linking';
 import { supabase, requireSupabase } from '@/lib/supabase/client';
 import { clearPasswordRecovery } from '@/lib/supabase/linking';
-import { applicationIssues, assertPriceOrder, isApprovedProfessional } from '@/lib/application';
+import { applicationIssues, isApprovedProfessional } from '@/lib/application';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_PRIVACY, type AppNotification, type Connection, type Conversation, type ConversationMember,
   type IntroductionRequest, type Invitation, type JobMedia, type LifeTeamAsk, type LifeTeamPick, type LifeTeamRank, type LifeTeamReply, type LifeTeamSlot, type Message, type NotificationType, type PersonalTrust,
   type PriceCurrency, type PricingUnit, type PrivacySettings, type Professional, type ProfessionalApplicationInput,
   type ProfessionalRecommendation, type ProfessionalReference, type ProfessionalReview, type Profile, type Report, type ReportReason, type ReportTargetType, type ServiceRequest,
 } from '@/types';
-import { budgetFits, deliverExternalNotification } from '@/lib/engagement';
+import { deliverExternalNotification } from '@/lib/engagement';
 import { LIFE_TEAM_ROLES } from '@/lib/lifeTeam';
 import { normalizeSocialLinks, type SocialLinks } from '@/lib/socialLinks';
 
@@ -405,7 +405,6 @@ export const supabaseApi = {
   },
   async submitProfessionalApplication(userId: string, input: ProfessionalApplicationInput) {
     await assertSelf(userId);
-    assertPriceOrder(input.price_min, input.price_max);
     const refereeIds = [...new Set(input.referee_ids)];
     if (input.submit) {
       const issues = applicationIssues({ ...input, referee_ids: refereeIds });
@@ -696,11 +695,11 @@ export const supabaseApi = {
   },
   async createServiceRequest(userId: string, input: { professionalId: string; serviceNeeded: string; preferredDates: string; location: string; budget: number | null; notes: string | null }) {
     await assertSelf(userId);
-    const professional = await db().from('professionals').select('application_status, price_min, price_max, name, owner_user_id, created_by').eq('id', input.professionalId).maybeSingle();
+    const professional = await db().from('professionals').select('application_status, name, owner_user_id, created_by').eq('id', input.professionalId).maybeSingle();
     fail(professional.error);
-    const row = professional.data as Pick<Professional, 'application_status' | 'price_min' | 'price_max' | 'name' | 'owner_user_id' | 'created_by'> | null;
+    const row = professional.data as Pick<Professional, 'application_status' | 'name' | 'owner_user_id' | 'created_by'> | null;
     if (!row || row.application_status !== 'approved') throw new Error('You can only request a quote from an approved professional.');
-    if (input.budget == null || !budgetFits(input.budget, asNumber(row.price_min), asNumber(row.price_max))) throw new Error('Choose a budget inside the published price range.');
+    if (input.budget == null || input.budget < 0) throw new Error('Enter a budget.');
     const { data, error } = await db().from('service_requests').insert({
       professional_id: input.professionalId, member_id: userId, service_needed: input.serviceNeeded.trim(),
       preferred_dates: input.preferredDates.trim(), location: input.location.trim(), budget: input.budget,

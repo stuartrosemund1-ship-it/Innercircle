@@ -35,15 +35,8 @@ export function applicationIssues(input: ProfessionalApplicationInput): string[]
   if (!input.service_area?.trim()) issues.push('Enter the service area.');
   if (!input.photo_id_path) issues.push('Add a photo ID. Demo mode stores the storage path only.');
   if (!input.insurance_doc_path && !input.qualification_doc_path) issues.push('Add proof of insurance or a qualification document.');
-  if (input.price_min == null || input.price_max == null || !input.pricing_unit) issues.push('Enter a price range and pricing unit.');
-  if (input.price_min != null && input.price_max != null && input.price_min > input.price_max) issues.push('The minimum price cannot be higher than the maximum.');
-  if (input.price_min != null && input.price_min < 0) issues.push('Prices cannot be negative.');
   if (!input.conduct_accepted) issues.push('Agree to the code of conduct.');
   const referees = new Set(input.referee_ids.filter(Boolean));
   if (referees.size < 1 || referees.size > 2) issues.push('Choose 1 or 2 connections to vouch for you.');
   return issues;
-}
-
-export function assertPriceOrder(min: number | null, max: number | null): void {
-  if (min != null && max != null && min > max) throw new Error('The minimum price cannot be higher than the maximum.');
 }

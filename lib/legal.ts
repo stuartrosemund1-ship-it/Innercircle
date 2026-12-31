@@ -7,7 +7,7 @@ export const PRIVACY_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: 'What we hold',
-    body: 'We hold your name, email address, password (stored by the sign-in service, not in plain text in the app), profile details you choose to add, your connections, recommendations, messages, and introduction requests. If you apply as a professional we also hold your category, years of experience, licence or registration number, issuing body, service area, price range, and the storage paths of your photo ID, insurance, and qualification documents. We hold reports you make or that are made about you, and a record of when you agreed to these terms.',
+    body: 'We hold your name, email address, password (stored by the sign-in service, not in plain text in the app), profile details you choose to add, your connections, recommendations, messages, and introduction requests. If you apply as a professional we also hold your category, years of experience, licence or registration number, issuing body, service area, and the storage paths of your photo ID, insurance, and qualification documents. We hold reports you make or that are made about you, and a record of when you agreed to these terms.',
   },
   {
     heading: 'Why we use it',
@@ -46,7 +46,7 @@ export const TERMS_SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: 'Professional applications',
-    body: 'If you apply to be listed, you must describe your work honestly, give a real licence or registration where you claim one, and publish a price range in pounds unless you choose another currency the form allows. We may refuse or remove an application. A Verified badge means an admin has marked the profile. It is not a government licence and it is not a guarantee of the person’s work.',
+    body: 'If you apply to be listed, you must describe your work honestly, and give a real licence or registration where you claim one. We may refuse or remove an application. A Verified badge means an admin has marked the profile. It is not a government licence and it is not a guarantee of the person’s work.',
   },
   {
     heading: 'Acceptable use',

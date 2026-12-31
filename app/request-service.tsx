@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { Button } from '@/components/ui/Button';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import type { Professional } from '@/types';
@@ -30,8 +29,7 @@ export default function RequestServiceScreen() {
     <Screen scroll>
       <Text style={styles.title}>Request a quote</Text>
       <Text style={styles.sub}>{professional ? professional.name : 'This professional'}</Text>
-      {professional ? <PriceRange professional={professional} /> : null}
-      <Text style={styles.hint}>Your budget needs to sit inside the published range. Prices are in GBP unless the profile says otherwise.</Text>
+      <Text style={styles.hint}>Ask directly. The professional replies in the app.</Text>
       <TextField label="Service needed" value={serviceNeeded} onChangeText={setServiceNeeded} />
       <TextField label="Preferred dates" value={preferredDates} onChangeText={setPreferredDates} placeholder="Next Tuesday morning" />
       <TextField label="Location" value={location} onChangeText={setLocation} placeholder="Bristol, BS6" />

@@ -9,12 +9,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { isDemoMode } from '@/lib/config';
 import { CODE_OF_CONDUCT, applicationIssues, storagePath } from '@/lib/application';
-import { PRICE_CURRENCIES, PRICING_UNIT_OPTIONS } from '@/lib/pricing';
 import { SOCIAL_PLATFORMS, socialLabel } from '@/lib/socialLinks';
-import { PROFESSIONAL_CATEGORIES, type PriceCurrency, type PricingUnit, type ProfessionalApplicationInput, type ProfessionalCategory, type Profile, type SocialPlatform } from '@/types';
+import { PROFESSIONAL_CATEGORIES, type ProfessionalApplicationInput, type ProfessionalCategory, type Profile, type SocialPlatform } from '@/types';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 
-const STEPS = ['Practice', 'Credentials', 'Price', 'References', 'Conduct'];
+const STEPS = ['Practice', 'Credentials', 'References', 'Conduct'];
 
 function numberOrNull(value: string): number | null {
   const trimmed = value.trim();
@@ -40,11 +39,6 @@ export default function AddProfessionalScreen() {
   const [photoIdPath, setPhotoIdPath] = useState<string | null>(null);
   const [insurancePath, setInsurancePath] = useState<string | null>(null);
   const [qualificationPath, setQualificationPath] = useState<string | null>(null);
-  const [priceMin, setPriceMin] = useState('');
-  const [priceMax, setPriceMax] = useState('');
-  const [currency, setCurrency] = useState<PriceCurrency>('GBP');
-  const [pricingUnit, setPricingUnit] = useState<PricingUnit>('per_session');
-  const [pricingNotes, setPricingNotes] = useState('');
   const [referees, setReferees] = useState<string[]>([]);
   const [conduct, setConduct] = useState(false);
   const [social, setSocial] = useState<Record<SocialPlatform, string>>({ instagram: '', facebook: '', tiktok: '', linkedin: '', youtube: '', x: '', website: '' });
@@ -74,8 +68,8 @@ export default function AddProfessionalScreen() {
       licence_number: licenceNumber.trim() || null, licence_issuer: licenceIssuer.trim() || null,
       service_area: serviceArea.trim() || null, photo_id_path: photoIdPath, insurance_doc_path: insurancePath,
       qualification_doc_path: qualificationPath, conduct_accepted: conduct,
-      price_min: numberOrNull(priceMin), price_max: numberOrNull(priceMax), currency,
-      pricing_unit: pricingUnit, pricing_notes: pricingNotes.trim() || null, referee_ids: referees, submit,
+      price_min: null, price_max: null, currency: 'GBP',
+      pricing_unit: null, pricing_notes: null, referee_ids: referees, submit,
       social_links: social,
     };
   }
@@ -92,11 +86,7 @@ export default function AddProfessionalScreen() {
       if (!draft.photo_id_path) return 'Add a photo ID.';
       if (!draft.insurance_doc_path && !draft.qualification_doc_path) return 'Add insurance or a qualification document.';
     }
-    if (step === 2) {
-      if (draft.price_min == null || draft.price_max == null) return 'Enter a minimum and maximum price.';
-      if (draft.price_min > draft.price_max) return 'The minimum price cannot be higher than the maximum.';
-    }
-    if (step === 3 && referees.length < 1) return 'Choose 1 or 2 connections who can vouch for you.';
+    if (step === 2 && referees.length < 1) return 'Choose 1 or 2 connections who can vouch for you.';
     return null;
   }
 
@@ -187,29 +177,6 @@ export default function AddProfessionalScreen() {
       ) : null}
       {step === 2 ? (
         <>
-          <TextField label="Minimum price" value={priceMin} onChangeText={setPriceMin} keyboardType="decimal-pad" />
-          <TextField label="Maximum price" value={priceMax} onChangeText={setPriceMax} keyboardType="decimal-pad" />
-          <Text style={styles.label}>Currency</Text>
-          <View style={styles.wrap}>
-            {PRICE_CURRENCIES.map((item) => (
-              <Pressable key={item} onPress={() => setCurrency(item)} style={[styles.chip, currency === item && styles.chipActive]}>
-                <Text style={styles.chipText}>{item}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text style={styles.label}>Pricing unit</Text>
-          <View style={styles.wrap}>
-            {PRICING_UNIT_OPTIONS.map((item) => (
-              <Pressable key={item.value} onPress={() => setPricingUnit(item.value)} style={[styles.chip, pricingUnit === item.value && styles.chipActive]}>
-                <Text style={styles.chipText}>{item.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <TextField label="Pricing notes (optional)" value={pricingNotes} onChangeText={setPricingNotes} multiline />
-        </>
-      ) : null}
-      {step === 3 ? (
-        <>
           <Text style={styles.note}>Pick 1 or 2 people already in your circle. They must confirm before an admin can approve you.</Text>
           {connections.length === 0 ? <Text style={styles.note}>You have no accepted connections yet. Connect with someone, then come back to submit.</Text> : connections.map((profile) => {
             const selected = referees.includes(profile.id);
@@ -222,7 +189,7 @@ export default function AddProfessionalScreen() {
           })}
         </>
       ) : null}
-      {step === 4 ? (
+      {step === 3 ? (
         <>
           {CODE_OF_CONDUCT.map((line) => <Text key={line} style={styles.conduct}>• {line}</Text>)}
           <Text style={styles.label}>Social links, optional</Text>

@@ -26,12 +26,6 @@ export function averageRating(reviews: Pick<ProfessionalReview, 'rating'>[]): { 
   return { average: total / reviews.length, count: reviews.length };
 }
 
-export function budgetFits(budget: number, min: number | null, max: number | null): boolean {
-  if (min != null && budget < min) return false;
-  if (max != null && budget > max) return false;
-  return budget >= 0;
-}
-
 export function requestStatusLabel(status: ServiceRequest['status']): string {
   if (status === 'pending') return 'Waiting for a reply';
   if (status === 'accepted') return 'Accepted';

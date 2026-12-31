@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { isApprovedProfessional, isVerifiedProfessional } from '@/lib/application';
@@ -42,7 +41,6 @@ export default function BrowseLifeTeamScreen() {
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.name}>{professional.name}</Text>
               {isVerifiedProfessional(professional) ? <VerifiedBadge /> : null}
-              <PriceRange professional={professional} />
               <Text style={styles.muted}>{connectionNames.length ? `#1 for ${connectionNames.join(', ')}` : 'Not a #1 in your circle yet'}</Text>
             </View>
           </View>

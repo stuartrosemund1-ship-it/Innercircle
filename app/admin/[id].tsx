@@ -5,7 +5,6 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -65,9 +64,6 @@ export default function AdminApplicationScreen() {
       <Field label="Service area" value={professional.service_area ?? 'Not recorded'} />
       <Field label="Location" value={professional.location ?? 'Not recorded'} />
       <Field label="About" value={professional.bio ?? 'Not recorded'} />
-      <Text style={styles.label}>Price</Text>
-      <PriceRange professional={professional} />
-      <Text style={styles.caption}>{professional.pricing_notes ?? 'No pricing notes'}</Text>
       <Field label="Photo ID" value={professional.photo_id_path ?? 'Not provided'} />
       <Field label="Insurance" value={professional.insurance_doc_path ?? 'Not provided'} />
       <Field label="Qualification" value={professional.qualification_doc_path ?? 'Not provided'} />

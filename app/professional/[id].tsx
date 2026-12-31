@@ -7,7 +7,6 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { TrustBadge } from '@/components/ui/TrustBadge';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { StarRating } from '@/components/ui/StarRating';
 import { Logo } from '@/components/brand/Logo';
 import { LifeTeamProofCard } from '@/components/circle/LifeTeamProofCard';
@@ -91,11 +90,9 @@ export default function ProfessionalDetailScreen() {
         </View>
         <Text style={styles.meta}>{pro.category}</Text>
         {pro.location ? <Text style={styles.meta}>{pro.location}</Text> : null}
-        <PriceRange professional={pro} />
         {summary ? <StarRating value={summary.average} count={summary.count} /> : <Text style={styles.meta}>No reviews yet</Text>}
         <Text style={styles.meta}>Member since {memberSince}</Text>
         {pro.typical_response_time ? <Text style={styles.meta}>{pro.typical_response_time}</Text> : null}
-        {pro.pricing_notes ? <Text style={styles.meta}>{pro.pricing_notes}</Text> : null}
         {isApprovedProfessional(pro) ? <TrustBadge label={label} /> : null}
         <SocialLinkRow links={pro.social_links} />
         {isApplicant ? <Button title="Edit social links" variant="secondary" onPress={() => router.push({ pathname: '/edit-social', params: { professionalId: pro.id } })} /> : null}
@@ -165,11 +162,6 @@ export default function ProfessionalDetailScreen() {
         ) : null}
       </View>
       {pro.bio ? <Text style={styles.bio}>{pro.bio}</Text> : null}
-      <View style={styles.card}>
-        <Text style={styles.label}>Price</Text>
-        <PriceRange professional={pro} />
-        <Text style={styles.muted}>{pro.currency} · {pro.pricing_unit ? pro.pricing_unit.split('_').join(' ') : 'Unit not set'}</Text>
-      </View>
       <View style={styles.card}>
         <Text style={styles.label}>Credentials</Text>
         <Text style={styles.body}>{verified ? 'Verified by LifeCircle.' : 'Not independently verified.'}</Text>

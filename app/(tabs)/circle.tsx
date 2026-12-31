@@ -16,7 +16,6 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCircleData } from '@/hooks/useCircleData';
 import { applicationStatusLabel, isApprovedProfessional, isVerifiedProfessional } from '@/lib/application';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { colors, radii, spacing, typography } from '@/constants/theme';
 import type { TrustLabel } from '@/types';
 
@@ -123,7 +122,6 @@ export default function CircleScreen() {
             <Avatar name={p.name} uri={p.avatar_url} />
             <View style={{ flex: 1, gap: 4 }}>
               <View style={styles.titleLine}><Text style={styles.rowTitle}>{p.name}</Text>{isVerifiedProfessional(p) ? <VerifiedBadge /> : null}</View>
-              <PriceRange professional={p} />
               <TrustBadge label={trustLabelFor(p.id)} />
             </View>
           </Pressable>
@@ -135,7 +133,7 @@ export default function CircleScreen() {
             <View style={{ flex: 1, gap: 4 }}>
               <View style={styles.titleLine}><Text style={styles.rowTitle}>{p.name}</Text>{isVerifiedProfessional(p) ? <VerifiedBadge /> : null}</View>
               <Text style={styles.rowSub}>{p.category}</Text>
-              {isApprovedProfessional(p) ? <PriceRange professional={p} /> : <Text style={styles.rowSub}>{applicationStatusLabel(p.application_status)}</Text>}
+              {isApprovedProfessional(p) ? null : <Text style={styles.rowSub}>{applicationStatusLabel(p.application_status)}</Text>}
               {isApprovedProfessional(p) ? <TrustBadge label={trustLabelFor(p.id)} /> : null}
             </View>
           </Pressable>

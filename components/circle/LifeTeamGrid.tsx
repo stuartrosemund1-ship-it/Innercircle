@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { isVerifiedProfessional } from '@/lib/application';
 import { EARNED_NEVER_BOUGHT, emptySlotCopy, primaryPick } from '@/lib/lifeTeam';
 import type { LifeTeamPick, LifeTeamSlot, Professional } from '@/types';
@@ -30,7 +29,6 @@ export function LifeTeamGrid({ slots, picks, professionals, onOpen, onAdd }: {
                   <Text style={styles.role}>{slot.profession}</Text>
                   <Text style={styles.name} numberOfLines={1}>{professional.name}</Text>
                   {isVerifiedProfessional(professional) ? <VerifiedBadge /> : null}
-                  <PriceRange professional={professional} />
                   <Text style={styles.rank}>#1{backups ? ` · ${backups} backup${backups === 1 ? '' : 's'}` : ''}</Text>
                 </>
               ) : (

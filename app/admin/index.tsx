@@ -5,7 +5,6 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { applicationStatusLabel } from '@/lib/application';
@@ -83,7 +82,6 @@ export default function AdminHomeScreen() {
               <Text style={styles.cardTitle}>{professional.name}</Text>
               <Text style={styles.muted}>{professional.category}</Text>
               <Text style={styles.muted}>{applicationStatusLabel(professional.application_status)}</Text>
-              <PriceRange professional={professional} />
             </Pressable>
           ))}
         </>

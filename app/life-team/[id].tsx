@@ -5,7 +5,6 @@ import { Screen } from '@/components/ui/Screen';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
-import { PriceRange } from '@/components/ui/PriceRange';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -68,7 +67,6 @@ export default function LifeTeamSlotScreen() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={styles.name}>{pick.rank === 1 ? '#1' : `Backup ${pick.rank - 1}`} · {professional.name}</Text>
                 {isVerifiedProfessional(professional) ? <VerifiedBadge /> : null}
-                <PriceRange professional={professional} />
               </View>
             </Pressable>
             {mine ? (
