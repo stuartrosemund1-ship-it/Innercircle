@@ -1080,8 +1080,7 @@ export const demoApi = {
   },
   async listNominations(userId: string) {
     const state = await loadDemoState();
-    expireNominations(state);
-    await save(state);
+    if (expireNominations(state)) await save(state);
     const admin = state.profiles.find((profile) => profile.id === userId)?.is_admin;
     return state.nominations.filter((item) => item.nominator_id === userId || item.claimed_by === userId || admin).map((item) => ({
       ...item,
@@ -1101,7 +1100,7 @@ export const demoApi = {
   },
   async previewNomination(token: string) {
     const state = await loadDemoState();
-    expireNominations(state);
+    if (expireNominations(state)) await save(state);
     const hash = await hashToken(token);
     const nomination = state.nominations.find((item) => item.invite_token_hash === hash);
     if (!nomination) throw new Error('This invite could not be found.');
@@ -1141,11 +1140,14 @@ export const demoApi = {
 };
 
 function expireNominations(state: DemoState) {
+  let changed = false;
   for (const nomination of state.nominations) {
     if (!nominationExpired(nomination)) continue;
     nomination.status = 'expired';
     nomination.email = null;
     nomination.phone = null;
     nomination.invite_token_plain = undefined;
+    changed = true;
   }
+  return changed;
 }
